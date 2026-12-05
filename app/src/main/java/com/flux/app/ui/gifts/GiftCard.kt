@@ -62,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -422,10 +423,15 @@ private fun SlotValue(text: String, rarity: Int?, fadeMs: Int) {
     val p = LocalPalette.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Drum(text, rob(15f, FontWeight.Medium), p.text, 22.dp, Modifier.weight(1f), durationMs = fadeMs.coerceAtMost(320))
+        var lastRarity by remember { mutableStateOf(rarity) }
+        if (rarity != null) lastRarity = rarity
+        val shown by androidx.compose.animation.core.animateFloatAsState(if (rarity != null) 1f else 0f,
+            spring(dampingRatio = 0.6f, stiffness = 500f), label = "rarity")
         Box(Modifier.width(56.dp), contentAlignment = Alignment.CenterEnd) {
-            AnimatedVisibility(rarity != null, enter = scaleIn(spring(dampingRatio = 0.6f)) + fadeIn(), exit = fadeOut()) {
-                Text(rarity?.let { Nft.rarity(it) } ?: "", style = rob(12f, FontWeight.Medium), color = p.accent,
-                    modifier = Modifier.background(p.accent.copy(alpha = 0.15f), CircleShape).padding(horizontal = 9.dp, vertical = 3.dp))
+            if (lastRarity != null) {
+                Text(lastRarity?.let { Nft.rarity(it) } ?: "", style = rob(12f, FontWeight.Medium), color = p.accent,
+                    modifier = Modifier.graphicsLayer { alpha = shown; scaleX = 0.6f + 0.4f * shown; scaleY = 0.6f + 0.4f * shown }
+                        .background(p.accent.copy(alpha = 0.15f), CircleShape).padding(horizontal = 9.dp, vertical = 3.dp))
             }
         }
     }
