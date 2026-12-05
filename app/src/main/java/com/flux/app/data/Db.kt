@@ -1,0 +1,97 @@
+package com.flux.app.data
+
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.RoomDatabase
+import androidx.room.Update
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+@Entity(tableName = "accounts")
+data class AccountEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val username: String,
+    val email: String,
+    val bio: String = "",
+    val stars: Int = 0,
+    val createdAt: Long = System.currentTimeMillis(),
+) {
+    val handle: String get() = "@$username"
+}
+
+@Entity(tableName = "chats", indices = [Index("ownerId")])
+data class ChatEntity(
+    @PrimaryKey val id: String,
+    val ownerId: String,
+    val kind: String,
+    val title: String,
+    val about: String = "",
+    val peerId: String? = null,
+    val lastMessageText: String = "",
+    val lastActivity: Long = System.currentTimeMillis(),
+    val unread: Int = 0,
+    val isPinned: Boolean = false,
+    val isMuted: Boolean = false,
+    val draft: String = "",
+)
+
+@Entity(tableName = "messages", indices = [Index("chatId")])
+data class MessageEntity(
+    @PrimaryKey val id: String,
+    val chatId: String,
+    val senderId: String,
+    val senderName: String,
+    val text: String,
+    val kind: String = "text",
+    val status: String = "sent",
+    val createdAt: Long = System.currentTimeMillis(),
+    val replyText: String? = null,
+    val replySender: String? = null,
+)
+
+@Dao
+interface AccountDao {
+    @Query("SELECT * FROM accounts ORDER BY name") fun all(): Flow<List<AccountEntity>>
+    @Query("SELECT * FROM accounts ORDER BY name") suspend fun allOnce(): List<AccountEntity>
+    @Query("SELECT * FROM accounts WHERE id = :id") fun observe(id: String): Flow<AccountEntity?>
+    @Query("SELECT * FROM accounts WHERE id = :id") suspend fun get(id: String): AccountEntity?
+    @Query("SELECT * FROM accounts WHERE lower(email) = lower(:email) LIMIT 1") suspend fun byEmail(email: String): AccountEntity?
+    @Query("SELECT * FROM accounts WHERE lower(username) = lower(:username) LIMIT 1") suspend fun byUsername(username: String): AccountEntity?
+    @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insert(account: AccountEntity)
+    @Update suspend fun update(account: AccountEntity)
+}
+
+@Dao
+interface ChatDao {
+    @Query("SELECT * FROM chats WHERE ownerId = :owner ORDER BY isPinned DESC, lastActivity DESC") fun forOwner(owner: String): Flow<List<ChatEntity>>
+    @Query("SELECT * FROM chats WHERE id = :id") fun observe(id: String): Flow<ChatEntity?>
+    @Query("SELECT * FROM chats WHERE id = :id") suspend fun get(id: String): ChatEntity?
+    @Query("SELECT * FROM chats WHERE ownerId = :owner AND peerId = :peer LIMIT 1") suspend fun direct(owner: String, peer: String): ChatEntity?
+    @Upsert suspend fun upsert(chat: ChatEntity)
+    @Query("DELETE FROM chats WHERE id = :id") suspend fun delete(id: String)
+}
+
+@Dao
+interface MessageDao {
+    @Query("SELECT * FROM messages WHERE chatId = :chatId ORDER BY createdAt ASC") fun forChat(chatId: String): Flow<List<MessageEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insert(message: MessageEntity)
+    @Query("DELETE FROM messages WHERE id = :id") suspend fun delete(id: String)
+    @Query("DELETE FROM messages WHERE chatId = :chatId") suspend fun clear(chatId: String)
+    @Query("SELECT * FROM messages WHERE chatId = :chatId ORDER BY createdAt DESC LIMIT 1") suspend fun last(chatId: String): MessageEntity?
+    @Query("UPDATE messages SET status = 'read' WHERE chatId = :chatId AND senderId = :sender AND status != 'read'")
+    suspend fun markRead(chatId: String, sender: String)
+}
+
+@Database(entities = [AccountEntity::class, ChatEntity::class, MessageEntity::class], version = 1, exportSchema = false)
+abstract class FluxDatabase : RoomDatabase() {
+    abstract fun accounts(): AccountDao
+    abstract fun chats(): ChatDao
+    abstract fun messages(): MessageDao
+}

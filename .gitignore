@@ -1,9 +1,6 @@
-
-# iOS
-Flux.xcodeproj/
+.gradle/
 build/
-DerivedData/
-Payload/
-*.ipa
-xcuserdata/
+local.properties
+*.iml
+.idea/
 .DS_Store
