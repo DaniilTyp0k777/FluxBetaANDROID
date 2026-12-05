@@ -243,6 +243,8 @@ fun ChatScreen(meId: String, chatId: String, onBack: () -> Unit) {
     val listState = rememberLazyListState()
     val items = remember(messages) { buildItems(messages).asReversed() }
     val today = tr("today")
+    val attachmentLabel = tr("attachment")
+    val voiceLabel = tr("voice_message")
     val yesterday = tr("yesterday")
 
     LaunchedEffect(chatId, messages.size) { c.chats.markRead(chatId, meId) }
@@ -362,7 +364,7 @@ fun ChatScreen(meId: String, chatId: String, onBack: () -> Unit) {
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Box(Modifier.size(44.dp).pressable { toast.show(tr("attachment")) }.glass(CircleShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(44.dp).pressable { toast.show(attachmentLabel) }.glass(CircleShape), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.AttachFile, tr("attach"), tint = p.text.copy(alpha = 0.8f), modifier = Modifier.size(22.dp))
                 }
                 Row(Modifier.weight(1f).heightIn(min = 44.dp).glass(RoundedCornerShape(22.dp)), verticalAlignment = Alignment.Bottom) {
@@ -387,7 +389,7 @@ fun ChatScreen(meId: String, chatId: String, onBack: () -> Unit) {
                             draft = ""; reply = null
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             scope.launch { c.chats.send(chatId, sender, text, r?.text, r?.senderName) }
-                        } else toast.show(tr("voice_message"))
+                        } else toast.show(voiceLabel)
                     },
                     contentAlignment = Alignment.Center,
                 ) {
