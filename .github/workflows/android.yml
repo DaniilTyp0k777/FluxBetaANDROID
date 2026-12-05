@@ -25,7 +25,7 @@ jobs:
           exit ${PIPESTATUS[0]}
       - name: Report compile errors
         if: failure()
-        run: |           
+        run: |
           grep -E "^e: |error:" build.log | head -60 | sed 's/^/::error title=gradle::/' || true
       - uses: actions/upload-artifact@v4
         if: failure()
