@@ -6,6 +6,7 @@ import com.flux.app.data.AppContainer
 class FluxApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        com.flux.app.gifts.Nft.init(this)
         container = AppContainer(this)
     }
 

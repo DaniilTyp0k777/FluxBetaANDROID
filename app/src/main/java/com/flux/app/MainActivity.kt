@@ -98,6 +98,9 @@ private fun MainNav(meId: String) {
     val nav = rememberNavController()
     val chats by remember(meId) { c.chats.chats(meId) }.collectAsState(initial = emptyList())
     val unread = chats.count { it.unread > 0 && !it.isMuted }
+    val giftCard = remember { com.flux.app.ui.gifts.GiftCardController() }
+    CompositionLocalProvider(com.flux.app.ui.gifts.LocalGiftCard provides giftCard) {
+    Box(Modifier.fillMaxSize()) {
     NavHost(
         nav, startDestination = "home",
         enterTransition = { slideInHorizontally(tween(320)) { it } + fadeIn(tween(200)) },
@@ -137,10 +140,18 @@ private fun MainNav(meId: String) {
         composable("stars") { com.flux.app.ui.settings.StarsScreen(meId, onBack = { nav.popBackStack() }) }
         composable("plus") { com.flux.app.ui.settings.PlusScreen(meId, onBack = { nav.popBackStack() }) }
         composable("myprofile") {
-            com.flux.app.ui.settings.MyProfileScreen(meId, onBack = { nav.popBackStack() }, onEdit = { nav.navigate("profile") })
+            com.flux.app.ui.settings.MyProfileScreen(meId, onBack = { nav.popBackStack() }, onEdit = { nav.navigate("profile") },
+                onSendGift = { nav.navigate("gifts") })
         }
         composable("appearance") { AppearanceScreen(onBack = { nav.popBackStack() }) }
         composable("language") { LanguageScreen(onBack = { nav.popBackStack() }) }
         composable("profile") { EditProfileScreen(meId, onBack = { nav.popBackStack() }) }
+        composable("gifts") { com.flux.app.ui.gifts.GiftShopScreen(meId, null, onBack = { nav.popBackStack() }) }
+        composable("gifts/{to}") { entry ->
+            com.flux.app.ui.gifts.GiftShopScreen(meId, entry.arguments?.getString("to"), onBack = { nav.popBackStack() })
+        }
+    }
+    com.flux.app.ui.gifts.GiftCardHost(meId, giftCard)
+    }
     }
 }

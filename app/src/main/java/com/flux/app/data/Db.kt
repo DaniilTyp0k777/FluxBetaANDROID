@@ -96,11 +96,12 @@ interface MessageDao {
     suspend fun markRead(chatId: String, sender: String)
 }
 
-@Database(entities = [AccountEntity::class, ChatEntity::class, MessageEntity::class], version = 2, exportSchema = false)
+@Database(entities = [AccountEntity::class, ChatEntity::class, MessageEntity::class, OwnedGiftEntity::class], version = 3, exportSchema = false)
 abstract class FluxDatabase : RoomDatabase() {
     abstract fun accounts(): AccountDao
     abstract fun chats(): ChatDao
     abstract fun messages(): MessageDao
+    abstract fun gifts(): GiftDao
 }
 
 /** v1 -> v2: Flux+ expiry on accounts, member list on group / channel chats. */

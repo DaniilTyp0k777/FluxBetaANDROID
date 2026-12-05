@@ -83,7 +83,7 @@ fun HomeScreen(meId: String, unread: Int, onOpenChat: (String) -> Unit, onNewCha
                 0 -> ChatListScreen(meId, onOpenChat = onOpenChat, onAvatar = { tab = 2 })
                 1 -> PeopleScreen(meId, onBack = null, onOpenChat = onOpenChat)
                 2 -> SettingsScreen(meId, onOpen = onOpen)
-                else -> MyProfileScreen(meId, onBack = null, onEdit = { onOpen("profile") })
+                else -> MyProfileScreen(meId, onBack = null, onEdit = { onOpen("profile") }, onSendGift = { onOpen("gifts") })
             }
         }
         TabBarRow(

@@ -108,7 +108,9 @@ fun SettingsScreen(meId: String, onOpen: (String) -> Unit) {
     val collapsed by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 420 } }
     val langName = when (st.language) { "en" -> "English"; "uk" -> "Українська"; else -> "Русский" }
     val handle = me?.handle ?: ""
-    val giftsSoon = tr("gifts_soon")
+    val gifts by remember(meId) { c.gifts.gifts(meId) }.collectAsState(initial = emptyList())
+    val giftCard = com.flux.app.ui.gifts.LocalGiftCard.current
+    val orbitGifts = remember(gifts) { gifts.filter { !it.hidden }.let { v -> v.filter { it.isPinned }.ifEmpty { v } } }
 
     val groups: List<Pair<String?, List<Entry>>> = listOf(
         null to listOf(
@@ -141,7 +143,6 @@ fun SettingsScreen(meId: String, onOpen: (String) -> Unit) {
 
     fun open(route: String) = when (route) {
         "logout" -> confirmLogout = true
-        "gifts" -> toast.show(giftsSoon)
         else -> onOpen(route)
     }
 
@@ -149,13 +150,17 @@ fun SettingsScreen(meId: String, onOpen: (String) -> Unit) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 60.dp, bottom = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 44.dp, bottom = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     val scale = if (listState.firstVisibleItemIndex == 0) (1f - listState.firstVisibleItemScrollOffset / 900f).coerceIn(0.7f, 1f) else 0.7f
                     Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale; alpha = scale }) {
-                        Avatar(me?.name ?: "", 100.dp, gold = true)
-                        Box(Modifier.align(Alignment.BottomEnd).offset(x = 2.dp, y = 2.dp).size(32.dp).pressable { onOpen("profile") }
-                            .background(p.accent, CircleShape).padding(2.dp), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.CameraAlt, null, tint = Color.White, modifier = Modifier.size(17.dp))
+                        com.flux.app.ui.gifts.GiftOrbit(orbitGifts, 100.dp, onTap = { giftCard.open(it.id) }) {
+                            Box {
+                                Avatar(me?.name ?: "", 100.dp, gold = true)
+                                Box(Modifier.align(Alignment.BottomEnd).offset(x = 2.dp, y = 2.dp).size(32.dp).pressable { onOpen("profile") }
+                                    .background(p.accent, CircleShape).padding(2.dp), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Rounded.CameraAlt, null, tint = Color.White, modifier = Modifier.size(17.dp))
+                                }
+                            }
                         }
                     }
                     Spacer(Modifier.height(12.dp))
@@ -371,6 +376,12 @@ fun SectionScreen(name: String, meId: String, onBack: () -> Unit) {
                     SettingsRowItem(null, p.accent, tr("data_location"), tr("data_location_sub"), chevron = false)
                     SettingsRowItem(null, p.accent, tr("password_storage"), tr("password_storage_sub"), chevron = false)
                 }
+                if (com.flux.app.BuildConfig.DEBUG) {
+                    val stats = remember { com.flux.app.gifts.Nft.stats() }
+                    SettingsCard("Debug: gift assets") {
+                        Text(stats, style = rob(13f), color = p.muted, modifier = Modifier.padding(16.dp))
+                    }
+                }
             }
         }
     }
@@ -435,25 +446,33 @@ fun PlusScreen(meId: String, onBack: () -> Unit) {
     }
 }
 
-/** My profile (iOS MyProfileView). The gift orbit and grid arrive with the gifts stage. */
+/** My profile (iOS MyProfileView): gift orbit around the avatar, bio, gift grid, send a gift. */
 @Composable
-fun MyProfileScreen(meId: String, onBack: (() -> Unit)?, onEdit: () -> Unit) {
+fun MyProfileScreen(meId: String, onBack: (() -> Unit)?, onEdit: () -> Unit, onSendGift: () -> Unit) {
     val c = FluxApplication.container
     val p = LocalPalette.current
     val me by remember(meId) { c.session.account(meId) }.collectAsState(initial = null)
+    val gifts by remember(meId) { c.gifts.gifts(meId) }.collectAsState(initial = emptyList())
+    val giftCard = com.flux.app.ui.gifts.LocalGiftCard.current
+    val visible = remember(gifts) { gifts.filter { !it.hidden } }
+    val orbit = remember(visible) { visible.filter { it.isPinned }.ifEmpty { visible } }
     Column(Modifier.fillMaxSize().background(p.bg)) {
         SubHeader(tr("section_my_profile"), onBack)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Avatar(me?.name ?: "", 110.dp, gold = true)
+            com.flux.app.ui.gifts.GiftOrbit(orbit, 104.dp, onTap = { giftCard.open(it.id) }) { Avatar(me?.name ?: "", 104.dp, gold = true) }
             Text(me?.name ?: "", style = rob(24f, FontWeight.Bold), color = p.text)
             Text(me?.handle ?: "", style = rob(15f), color = p.accent)
             SettingsCard {
                 SettingsRowItem(null, p.accent, tr("bio"), (me?.bio ?: "").ifEmpty { tr("bio_placeholder") }, chevron = false)
                 SettingsRowItem(Icons.Rounded.Edit, hex(0x64748B), tr("section_edit"), onClick = onEdit)
+                SettingsRowItem(Icons.Rounded.CardGiftcard, hex(0xEC4899), tr("send_gift"), onClick = onSendGift)
             }
-            SettingsCard(tr("section_gifts")) {
-                Text(tr("no_gifts"), style = rob(14f), color = p.muted, modifier = Modifier.padding(16.dp))
+            SettingsCard(tr("section_gifts") + if (gifts.isNotEmpty()) " · ${gifts.size}" else "") {
+                if (gifts.isEmpty()) Text(tr("no_gifts"), style = rob(14f), color = p.muted, modifier = Modifier.padding(16.dp))
+                else Box(Modifier.padding(12.dp)) {
+                    com.flux.app.ui.gifts.GiftGrid(gifts) { giftCard.open(it.id) }
+                }
             }
             Spacer(Modifier.height(100.dp))
         }

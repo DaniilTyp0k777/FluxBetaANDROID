@@ -29,11 +29,12 @@ import java.util.UUID
 val Context.fluxStore: DataStore<Preferences> by preferencesDataStore(name = "flux")
 
 class AppContainer(context: Context) {
-    val db: FluxDatabase = Room.databaseBuilder(context, FluxDatabase::class.java, "flux.db").addMigrations(MIGRATION_1_2).build()
+    val db: FluxDatabase = Room.databaseBuilder(context, FluxDatabase::class.java, "flux.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val settings = SettingsRepo(context.fluxStore, scope)
     val chats = ChatRepo(db)
     val session = SessionRepo(db, context.fluxStore, scope, chats)
+    val gifts = GiftRepo(db, context, chats)
 }
 
 data class UiSettings(

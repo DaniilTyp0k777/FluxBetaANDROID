@@ -69,19 +69,21 @@ Status: DONE = ported, PARTIAL = ported with gaps (noted), TODO = not yet ported
 | Settings search | Search in top bar | DONE |
 | Log out | Help card + menu | DONE |
 
-## NFT gifts (next stage)
+## NFT gifts
 | iOS | Android | Status |
 |---|---|---|
-| Gift shop: collection chips, cards with star price and limits | - | TODO |
-| Buy / send gift, star balance | - | TODO |
-| Unupgraded gift: transparent model, no backdrop | - | TODO |
-| Floating gift card sheet (hero, title, number, Transfer / Wear / Sell, info table with rarity badges, visibility row, upgrade button) | - | TODO |
-| Upgrade: compact window, model / backdrop / pattern roulette, drum values, rarity after stop | - | TODO |
-| One salvo of fireworks, full screen | - | TODO |
-| Random result by rarity (json), number saved | - | TODO |
-| Profile orbit of gifts, gift grid | - | TODO |
-| Transfer, wear, sell, convert, pin, hide | - | TODO |
-| Assets: NFT packs (bin + atlas + json), Plush Pepe tgs/png | - | TODO (assets to be wired from the iOS resources) |
+| Gift shop: collection chips, cards with star price and limits | GiftShopScreen (chips, 3-column lazy grid, static cached previews, collection showcase) | DONE |
+| Buy / send gift, star balance | SendGiftSheet + GiftRepo.send (stars, limit, serial, chat message) | DONE |
+| Unupgraded gift: transparent model, no backdrop | GiftTile / GiftOrbit | DONE |
+| Floating gift card (hero, title + number, Transfer / Wear / Sell, table with rarity badges, visibility row, upgrade button) | GiftCardHost / GiftCard | DONE |
+| Upgrade: compact card, model / backdrop / symbol roulette (12 / 16 / 16 steps, iOS intervals), drum values, rarity after stop | GiftCard.startUpgrade + Drum + SlotValue | DONE |
+| One salvo of fireworks, full screen, not blocking touches | FireworksLayer | DONE |
+| Random result by rarity, number + value saved | NftCollection.roll + GiftRepo.upgrade (Room) | DONE |
+| Profile orbit (fixed slots, max 8, bob <= 3 dp), gift grid | GiftOrbit + GiftGrid (My profile, Profile tab, Settings header) | DONE |
+| Transfer, wear, sell, pin, hide, copy name | GiftCard menu and actions | DONE |
+| Convert to stars (unupgraded) | Sell gives 85% of price, as iOS sellPrice | DONE |
+| Gift bubble in chat | Text message "Gift: <name>" | PARTIAL |
+| Assets: NFT packs + Plush Pepe | Gradle copyGiftAssets + verifyGiftAssets -> assets/gifts | DONE |
 
 ## Design
 | Item | Status |
