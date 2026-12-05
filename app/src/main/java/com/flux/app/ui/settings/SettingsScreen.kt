@@ -65,6 +65,7 @@ import com.flux.app.ui.chat.ChatWallpaper
 import com.flux.app.ui.components.Avatar
 import com.flux.app.ui.components.FluxField
 import com.flux.app.ui.components.glass
+import com.flux.app.ui.components.solid
 import com.flux.app.ui.components.pressable
 import com.flux.app.ui.theme.Accent
 import com.flux.app.ui.theme.AppearanceMode
@@ -77,102 +78,18 @@ import com.flux.app.ui.theme.rob
 import com.flux.app.ui.tr
 import kotlinx.coroutines.launch
 
-private data class Entry(val key: String, val icon: ImageVector, val color: Color, val route: String?, val value: String? = null)
-
-/** Settings tab: profile header, inset grouped cards with coloured tiles, log out. */
+/** Header for pushed settings screens: round back button, centred title (Telegram Android style). */
 @Composable
-fun SettingsScreen(meId: String, onOpen: (String) -> Unit) {
-    val c = FluxApplication.container
+fun SubHeader(title: String, onBack: (() -> Unit)?) {
     val p = LocalPalette.current
-    val st = LocalSettings.current
-    val me by remember(meId) { c.session.account(meId) }.collectAsState(initial = null)
-    var confirmLogout by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val langName = when (st.language) { "en" -> "English"; "uk" -> "Українська"; else -> "Русский" }
-
-    val groups = listOf(
-        listOf(Entry("section_edit", Icons.Rounded.Edit, hex(0x64748B), "profile")),
-        listOf(
-            Entry("section_appearance", Icons.Rounded.Palette, hex(0x06B6D4), "appearance", tr(st.appearance.key)),
-            Entry("section_language", Icons.Rounded.Language, hex(0x8B5CF6), "language", langName),
-        ),
-        listOf(Entry("section_stars", Icons.Rounded.Star, hex(0xEAB308), null, "${me?.stars ?: 0}")),
-    )
-
-    LazyColumn(
-        Modifier.fillMaxSize().background(p.bg),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 120.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
-        item {
-            Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Avatar(me?.name ?: "", 100.dp, gold = true)
-                Spacer(Modifier.height(12.dp))
-                Text(me?.name ?: "", style = rob(24f, FontWeight.Bold), color = p.text, maxLines = 1)
-                Text(me?.handle ?: "", style = rob(15f), color = p.muted)
-                Spacer(Modifier.height(10.dp))
-                Row(Modifier.height(36.dp).glass(CircleShape).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Star, null, tint = Brand.gold, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("${me?.stars ?: 0}", style = rob(15f, FontWeight.Bold), color = p.text)
-                }
+    Box(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp).heightIn(min = 44.dp)) {
+        if (onBack != null) {
+            Box(Modifier.size(44.dp).pressable(onClick = onBack).glass(CircleShape).align(Alignment.CenterStart), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.ChevronLeft, tr("back"), tint = p.text)
             }
         }
-        items(groups) { group ->
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.card)) {
-                group.forEachIndexed { i, e ->
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 50.dp).pressable(scaleTo = 0.985f) { e.route?.let(onOpen) }
-                            .padding(horizontal = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(Modifier.size(30.dp).background(e.color, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                            Icon(e.icon, null, tint = Color.White, modifier = Modifier.size(18.dp))
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        Text(tr(e.key), style = rob(16f), color = p.text, modifier = Modifier.weight(1f), maxLines = 1)
-                        e.value?.let { Text(it, style = rob(15f), color = p.muted) }
-                        if (e.route != null) Icon(Icons.Rounded.ChevronRight, null, tint = p.muted.copy(alpha = 0.7f))
-                    }
-                    if (i < group.size - 1) HorizontalDivider(Modifier.padding(start = 58.dp), thickness = 0.5.dp, color = p.border)
-                }
-            }
-        }
-        item {
-            Box(
-                Modifier.fillMaxWidth().height(50.dp).pressable(scaleTo = 0.985f) { confirmLogout = true }
-                    .clip(RoundedCornerShape(16.dp)).background(p.card),
-                contentAlignment = Alignment.Center,
-            ) { Text(tr("log_out"), style = rob(16f, FontWeight.Medium), color = p.danger) }
-        }
-        item {
-            Text("Flux for Android 1.0", style = rob(12f), color = p.muted, modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        }
-    }
-
-    if (confirmLogout) {
-        AlertDialog(
-            onDismissRequest = { confirmLogout = false },
-            containerColor = p.surface,
-            title = { Text(tr("log_out_confirm"), style = rob(17f, FontWeight.Medium), color = p.text) },
-            confirmButton = { TextButton({ confirmLogout = false; scope.launch { c.session.signOut() } }) {
-                Text(tr("log_out"), color = p.danger, style = rob(15f, FontWeight.Medium)) } },
-            dismissButton = { TextButton({ confirmLogout = false }) { Text(tr("cancel"), color = p.accent, style = rob(15f)) } },
-        )
-    }
-}
-
-/** Glass header for pushed settings screens: round back button + centred title capsule. */
-@Composable
-fun SubHeader(title: String, onBack: () -> Unit) {
-    val p = LocalPalette.current
-    Box(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp)) {
-        Box(Modifier.size(44.dp).pressable(onClick = onBack).glass(CircleShape).align(Alignment.CenterStart), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.ChevronLeft, tr("back"), tint = p.text)
-        }
-        Text(title, style = rob(16f, FontWeight.Bold), color = p.text, maxLines = 1,
-            modifier = Modifier.align(Alignment.Center).padding(horizontal = 64.dp).glass(CircleShape).padding(horizontal = 18.dp, vertical = 10.dp))
+        Text(title, style = rob(18f, FontWeight.Bold), color = p.text, maxLines = 1,
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = 64.dp))
     }
 }
 
@@ -194,7 +111,7 @@ fun AppearanceScreen(onBack: () -> Unit) {
             Box(Modifier.fillMaxWidth().height(250.dp).clip(RoundedCornerShape(22.dp))) {
                 ChatWallpaper(st.animatedWallpaper)
                 Column(Modifier.fillMaxSize().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(Modifier.fillMaxWidth().glass(CircleShape).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().solid(CircleShape).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Avatar("Flux", 28.dp)
                         Spacer(Modifier.width(8.dp))
                         Column {
@@ -208,7 +125,7 @@ fun AppearanceScreen(onBack: () -> Unit) {
                 }
             }
             SectionLabel(tr("appearance_mode"))
-            Row(Modifier.fillMaxWidth().glass(CircleShape).padding(4.dp)) {
+            Row(Modifier.fillMaxWidth().solid(CircleShape, p.card).padding(4.dp)) {
                 AppearanceMode.entries.forEach { mode ->
                     val active = st.appearance == mode
                     Box(
@@ -258,7 +175,7 @@ fun AppearanceScreen(onBack: () -> Unit) {
             SectionLabel(tr("bubble_radius"))
             SliderCard(st.bubbleRadius, 4f..24f, 19, "${st.bubbleRadius.toInt()} pt") { c.settings.setBubbleRadius(it) }
             Spacer(Modifier.height(14.dp))
-            Box(Modifier.fillMaxWidth().height(46.dp).pressable { c.settings.resetAppearance() }.glass(CircleShape), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(46.dp).pressable { c.settings.resetAppearance() }.solid(RoundedCornerShape(16.dp), p.card), contentAlignment = Alignment.Center) {
                 Text(tr("reset"), style = rob(15f, FontWeight.Medium), color = p.accent)
             }
             Spacer(Modifier.height(24.dp))

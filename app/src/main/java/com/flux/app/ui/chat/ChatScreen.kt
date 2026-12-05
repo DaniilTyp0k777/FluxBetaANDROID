@@ -107,7 +107,7 @@ import com.flux.app.data.MessageEntity
 import com.flux.app.ui.LocalSettings
 import com.flux.app.ui.LocalToast
 import com.flux.app.ui.clock
-import com.flux.app.ui.components.glass
+import com.flux.app.ui.components.solid
 import com.flux.app.ui.components.pressable
 import com.flux.app.ui.dayTitle
 import com.flux.app.ui.home.ChatAvatar
@@ -252,11 +252,18 @@ fun ChatScreen(meId: String, chatId: String, onBack: () -> Unit) {
 
     val ch = chat
     val title = if (ch?.kind == "saved") tr("saved_messages") else ch?.title ?: ""
-    val subtitle = when (ch?.kind) { "saved", null -> ""; else -> tr("last_seen_recently") }
+    val membersCount = ch?.members?.split(",")?.count { it.isNotBlank() } ?: 0
+    val membersFmt = tr("members_count")
+    val subtitle = when (ch?.kind) {
+        "saved", null -> ""
+        "group", "channel" -> String.format(membersFmt, membersCount)
+        else -> tr("last_seen_recently")
+    }
+    val isGroup = ch?.kind == "group" || ch?.kind == "channel"
     val otherUnread = allChats.filter { it.id != chatId && !it.isMuted }.sumOf { it.unread }
 
     Box(Modifier.fillMaxSize()) {
-        ChatWallpaper(st.animatedWallpaper)
+        ChatWallpaper(st.animatedWallpaper && !st.reduceAnimations)
         Column(Modifier.fillMaxSize().imePadding()) {
             // Floating glass header
             Row(
@@ -265,7 +272,7 @@ fun ChatScreen(meId: String, chatId: String, onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(
-                    Modifier.heightIn(min = 44.dp).widthIn(min = 44.dp).pressable(onClick = onBack).glass(CircleShape)
+                    Modifier.heightIn(min = 44.dp).widthIn(min = 44.dp).pressable(onClick = onBack).solid(CircleShape)
                         .padding(horizontal = if (otherUnread > 0) 12.dp else 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -273,14 +280,14 @@ fun ChatScreen(meId: String, chatId: String, onBack: () -> Unit) {
                     if (otherUnread > 0) Text(if (otherUnread > 99) "99+" else "$otherUnread", style = rob(14f, FontWeight.Medium), color = p.text)
                 }
                 Column(
-                    Modifier.weight(1f).heightIn(min = 44.dp).glass(CircleShape).padding(horizontal = 16.dp, vertical = 5.dp),
+                    Modifier.weight(1f).heightIn(min = 44.dp).solid(CircleShape).padding(horizontal = 16.dp, vertical = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
                     Text(title, style = rob(15f, FontWeight.Medium), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (subtitle.isNotEmpty()) Text(subtitle, style = rob(12f), color = p.muted, maxLines = 1)
                 }
-                Box(Modifier.size(44.dp).glass(CircleShape), contentAlignment = Alignment.Center) {
-                    if (ch != null) ChatAvatar(ch, 40.dp)
+                Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                    if (ch != null) ChatAvatar(ch, 44.dp)
                 }
             }
 
@@ -294,8 +301,9 @@ fun ChatScreen(meId: String, chatId: String, onBack: () -> Unit) {
                     when (item) {
                         is ChatItem.Day -> Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
                             Text(dayTitle(item.day, st.language, today, yesterday), style = rob(12f, FontWeight.Medium),
-                                color = p.text.copy(alpha = 0.85f),
-                                modifier = Modifier.glass(CircleShape).padding(horizontal = 12.dp, vertical = 5.dp))
+                                color = Color.White,
+                                modifier = Modifier.background(Color.Black.copy(alpha = if (p.isLight) 0.16f else 0.32f), CircleShape)
+                                    .padding(horizontal = 10.dp, vertical = 4.dp))
                         }
                         is ChatItem.Msg -> {
                             val m = item.m
@@ -305,7 +313,7 @@ fun ChatScreen(meId: String, chatId: String, onBack: () -> Unit) {
                                 fadeInSpec = spring(stiffness = 400f), placementSpec = spring(dampingRatio = 0.8f, stiffness = 500f))) {
                                 Box(Modifier.align(if (outgoing) Alignment.CenterEnd else Alignment.CenterStart)
                                     .padding(start = if (outgoing) 44.dp else 0.dp, end = if (outgoing) 0.dp else 44.dp)) {
-                                    Bubble(m, outgoing, p, st.fontSize, st.bubbleRadius, item.top, item.bottom,
+                                    Bubble(m, outgoing, p, st.fontSize, st.bubbleRadius, item.top, item.bottom, isGroup && !outgoing && !item.top,
                                         Modifier.combinedClickable(
                                             interactionSource = remember { MutableInteractionSource() }, indication = null,
                                             onClick = {}, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true },
@@ -329,8 +337,9 @@ fun ChatScreen(meId: String, chatId: String, onBack: () -> Unit) {
                 if (messages.isEmpty() && ch != null) {
                     item {
                         Box(Modifier.fillMaxWidth().padding(top = 60.dp, start = 32.dp, end = 32.dp), contentAlignment = Alignment.Center) {
-                            Text(String.format(tr("conversation_start"), title), style = rob(14f, FontWeight.Medium), color = p.text,
-                                modifier = Modifier.glass(RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 10.dp))
+                            Text(String.format(tr("conversation_start"), title), style = rob(14f, FontWeight.Medium), color = Color.White,
+                                modifier = Modifier.background(Color.Black.copy(alpha = if (p.isLight) 0.16f else 0.32f), RoundedCornerShape(18.dp))
+                                    .padding(horizontal = 16.dp, vertical = 10.dp))
                         }
                     }
                 }
@@ -340,7 +349,7 @@ fun ChatScreen(meId: String, chatId: String, onBack: () -> Unit) {
             AnimatedVisibility(reply != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                 val r = reply
                 Row(
-                    Modifier.padding(horizontal = 10.dp).padding(top = 6.dp).fillMaxWidth().glass(RoundedCornerShape(20.dp))
+                    Modifier.padding(horizontal = 10.dp).padding(top = 6.dp).fillMaxWidth().solid(RoundedCornerShape(20.dp))
                         .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -364,10 +373,10 @@ fun ChatScreen(meId: String, chatId: String, onBack: () -> Unit) {
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Box(Modifier.size(44.dp).pressable { toast.show(attachmentLabel) }.glass(CircleShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(44.dp).pressable { toast.show(attachmentLabel) }.solid(CircleShape), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.AttachFile, tr("attach"), tint = p.text.copy(alpha = 0.8f), modifier = Modifier.size(22.dp))
                 }
-                Row(Modifier.weight(1f).heightIn(min = 44.dp).glass(RoundedCornerShape(22.dp)), verticalAlignment = Alignment.Bottom) {
+                Row(Modifier.weight(1f).heightIn(min = 44.dp).solid(RoundedCornerShape(22.dp)), verticalAlignment = Alignment.Bottom) {
                     Box(Modifier.weight(1f).padding(start = 16.dp, top = 11.dp, bottom = 11.dp)) {
                         if (draft.isEmpty()) Text(tr("message_placeholder"), style = rob(16f), color = p.muted)
                         BasicTextField(draft, { draft = it }, textStyle = rob(16f).copy(color = p.text), maxLines = 6,
@@ -399,7 +408,7 @@ fun ChatScreen(meId: String, chatId: String, onBack: () -> Unit) {
                     }, label = "send") { send ->
                         if (send) Box(Modifier.size(44.dp).background(p.accent, CircleShape), contentAlignment = Alignment.Center) {
                             Icon(Icons.Rounded.ArrowUpward, tr("send"), tint = Color.White, modifier = Modifier.size(22.dp))
-                        } else Box(Modifier.size(44.dp).glass(CircleShape), contentAlignment = Alignment.Center) {
+                        } else Box(Modifier.size(44.dp).solid(CircleShape), contentAlignment = Alignment.Center) {
                             Icon(Icons.Rounded.Mic, tr("voice_message"), tint = p.text.copy(alpha = 0.8f), modifier = Modifier.size(22.dp))
                         }
                     }
@@ -409,7 +418,7 @@ fun ChatScreen(meId: String, chatId: String, onBack: () -> Unit) {
                 LazyVerticalGrid(
                     GridCells.Adaptive(48.dp),
                     Modifier.navigationBarsPadding().padding(horizontal = 10.dp).padding(bottom = 6.dp).fillMaxWidth().height(240.dp)
-                        .glass(RoundedCornerShape(26.dp)),
+                        .solid(RoundedCornerShape(26.dp)),
                     contentPadding = PaddingValues(8.dp),
                 ) {
                     items(EMOJI) { e ->
@@ -425,7 +434,7 @@ fun ChatScreen(meId: String, chatId: String, onBack: () -> Unit) {
 
 @Composable
 private fun Bubble(m: MessageEntity, outgoing: Boolean, p: Palette, fontSize: Float, radius: Float, top: Boolean, bottom: Boolean,
-                   modifier: Modifier) {
+                   showSender: Boolean, modifier: Modifier) {
     val shape = remember(radius, top, bottom) { BubbleShape(radius.dp, !bottom, top, bottom) }
     val fill = if (outgoing) p.bubbleOut else p.bubbleIn
     val textColor = if (outgoing) p.bubbleOutText else p.text
@@ -443,6 +452,7 @@ private fun Bubble(m: MessageEntity, outgoing: Boolean, p: Palette, fontSize: Fl
             .wrapContentWidth(),
     ) {
         Column {
+            if (showSender) Text(m.senderName, style = rob(13f, FontWeight.Medium), color = p.accent, modifier = Modifier.padding(bottom = 2.dp))
             if (m.replyText != null) {
                 Row(Modifier.padding(bottom = 4.dp).background(p.accent.copy(alpha = 0.1f), RoundedCornerShape(6.dp)).padding(end = 6.dp)) {
                     Box(Modifier.width(2.dp).height(34.dp).background(p.accent))

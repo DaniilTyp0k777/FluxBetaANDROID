@@ -22,7 +22,9 @@ data class AccountEntity(
     val bio: String = "",
     val stars: Int = 0,
     val createdAt: Long = System.currentTimeMillis(),
+    val plusUntil: Long = 0,
 ) {
+    val plusActive: Boolean get() = plusUntil > System.currentTimeMillis()
     val handle: String get() = "@$username"
 }
 
@@ -40,6 +42,8 @@ data class ChatEntity(
     val isPinned: Boolean = false,
     val isMuted: Boolean = false,
     val draft: String = "",
+    /** Comma-separated member account IDs (groups / channels). */
+    val members: String = "",
 )
 
 @Entity(tableName = "messages", indices = [Index("chatId")])
@@ -74,6 +78,8 @@ interface ChatDao {
     @Query("SELECT * FROM chats WHERE id = :id") fun observe(id: String): Flow<ChatEntity?>
     @Query("SELECT * FROM chats WHERE id = :id") suspend fun get(id: String): ChatEntity?
     @Query("SELECT * FROM chats WHERE ownerId = :owner AND peerId = :peer LIMIT 1") suspend fun direct(owner: String, peer: String): ChatEntity?
+    @Query("SELECT * FROM chats WHERE peerId = :key AND kind IN ('group','channel')") suspend fun groupCopies(key: String): List<ChatEntity>
+    @Query("SELECT COUNT(*) FROM chats WHERE ownerId = :owner") suspend fun count(owner: String): Int
     @Upsert suspend fun upsert(chat: ChatEntity)
     @Query("DELETE FROM chats WHERE id = :id") suspend fun delete(id: String)
 }
@@ -85,13 +91,22 @@ interface MessageDao {
     @Query("DELETE FROM messages WHERE id = :id") suspend fun delete(id: String)
     @Query("DELETE FROM messages WHERE chatId = :chatId") suspend fun clear(chatId: String)
     @Query("SELECT * FROM messages WHERE chatId = :chatId ORDER BY createdAt DESC LIMIT 1") suspend fun last(chatId: String): MessageEntity?
+    @Query("SELECT COUNT(*) FROM messages WHERE chatId IN (SELECT id FROM chats WHERE ownerId = :owner)") suspend fun countForOwner(owner: String): Int
     @Query("UPDATE messages SET status = 'read' WHERE chatId = :chatId AND senderId = :sender AND status != 'read'")
     suspend fun markRead(chatId: String, sender: String)
 }
 
-@Database(entities = [AccountEntity::class, ChatEntity::class, MessageEntity::class], version = 1, exportSchema = false)
+@Database(entities = [AccountEntity::class, ChatEntity::class, MessageEntity::class], version = 2, exportSchema = false)
 abstract class FluxDatabase : RoomDatabase() {
     abstract fun accounts(): AccountDao
     abstract fun chats(): ChatDao
     abstract fun messages(): MessageDao
+}
+
+/** v1 -> v2: Flux+ expiry on accounts, member list on group / channel chats. */
+val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE accounts ADD COLUMN plusUntil INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE chats ADD COLUMN members TEXT NOT NULL DEFAULT ''")
+    }
 }

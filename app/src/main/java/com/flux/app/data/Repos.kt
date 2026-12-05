@@ -29,7 +29,7 @@ import java.util.UUID
 val Context.fluxStore: DataStore<Preferences> by preferencesDataStore(name = "flux")
 
 class AppContainer(context: Context) {
-    val db: FluxDatabase = Room.databaseBuilder(context, FluxDatabase::class.java, "flux.db").build()
+    val db: FluxDatabase = Room.databaseBuilder(context, FluxDatabase::class.java, "flux.db").addMigrations(MIGRATION_1_2).build()
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val settings = SettingsRepo(context.fluxStore, scope)
     val chats = ChatRepo(db)
@@ -44,6 +44,17 @@ data class UiSettings(
     val fontSize: Float = 16f,
     val bubbleRadius: Float = 16f,
     val animatedWallpaper: Boolean = true,
+    val notifications: Boolean = true,
+    val notificationSound: Boolean = true,
+    val messagePreview: Boolean = true,
+    val haptics: Boolean = true,
+    val reduceAnimations: Boolean = false,
+    val autoplayMedia: Boolean = true,
+    val showFolders: Boolean = true,
+    val lastSeenPrivacy: String = "everybody",
+    val avatarPrivacy: String = "everybody",
+    val forwardPrivacy: String = "everybody",
+    val giftPrivacy: String = "everybody",
 )
 
 private fun defaultLanguage(): String = when (Locale.getDefault().language) {
@@ -73,6 +84,17 @@ class SettingsRepo(private val store: DataStore<Preferences>, private val scope:
             fontSize = p[K.font] ?: d.fontSize,
             bubbleRadius = p[K.radius] ?: d.bubbleRadius,
             animatedWallpaper = p[K.motion] ?: d.animatedWallpaper,
+            notifications = p[booleanPreferencesKey("settings.notifications")] ?: true,
+            notificationSound = p[booleanPreferencesKey("settings.notificationSound")] ?: true,
+            messagePreview = p[booleanPreferencesKey("settings.messagePreview")] ?: true,
+            haptics = p[booleanPreferencesKey("settings.haptics")] ?: true,
+            reduceAnimations = p[booleanPreferencesKey("settings.reduceAnimations")] ?: false,
+            autoplayMedia = p[booleanPreferencesKey("settings.autoplayMedia")] ?: true,
+            showFolders = p[booleanPreferencesKey("settings.showFolders")] ?: true,
+            lastSeenPrivacy = p[stringPreferencesKey("settings.lastSeenPrivacy")] ?: "everybody",
+            avatarPrivacy = p[stringPreferencesKey("settings.avatarPrivacy")] ?: "everybody",
+            forwardPrivacy = p[stringPreferencesKey("settings.forwardPrivacy")] ?: "everybody",
+            giftPrivacy = p[stringPreferencesKey("settings.giftPrivacy")] ?: "everybody",
         )
     }.stateIn(scope, SharingStarted.Eagerly, UiSettings())
 
@@ -83,6 +105,17 @@ class SettingsRepo(private val store: DataStore<Preferences>, private val scope:
     fun setFontSize(v: Float) = put { it[K.font] = v }
     fun setBubbleRadius(v: Float) = put { it[K.radius] = v }
     fun setAnimatedWallpaper(v: Boolean) = put { it[K.motion] = v }
+    /** Generic toggles / pickers: `name` is the iOS AppSettings property name. */
+    fun setFlag(name: String, v: Boolean) = put { it[booleanPreferencesKey("settings.$name")] = v }
+    fun setChoice(name: String, v: String) = put { it[stringPreferencesKey("settings.$name")] = v }
+
+    /** iOS "Reset settings": everything back to defaults (language kept). */
+    fun resetAll() = put { prefs ->
+        val lang = prefs[K.lang]
+        prefs.asMap().keys.filter { it.name.startsWith("settings.") }.forEach { prefs.remove(it) }
+        if (lang != null) prefs[K.lang] = lang
+    }
+
     fun resetAppearance() = put {
         it.remove(K.mode); it.remove(K.accent); it.remove(K.wall); it.remove(K.font); it.remove(K.radius); it.remove(K.motion)
     }
@@ -147,6 +180,26 @@ class SessionRepo(
         store.edit { it.remove(sessionKey) }
     }
 
+    suspend fun addStars(id: String, amount: Int) = withContext(Dispatchers.Default) {
+        db.accounts().get(id)?.let { db.accounts().update(it.copy(stars = maxOf(0, it.stars + amount))) }
+    }
+
+    /** Flux+ for 30 days, paid in stars. Returns an L10n error key or null. */
+    suspend fun activatePlus(id: String, price: Int): String? = withContext(Dispatchers.Default) {
+        val acc = db.accounts().get(id) ?: return@withContext "save_failed"
+        if (acc.stars < price) return@withContext "not_enough_stars"
+        val base = maxOf(acc.plusUntil, System.currentTimeMillis())
+        db.accounts().update(acc.copy(stars = acc.stars - price, plusUntil = base + 30L * 24 * 3600 * 1000))
+        null
+    }
+
+    suspend fun accountByUsername(username: String): AccountEntity? =
+        db.accounts().byUsername(username.trim().removePrefix("@"))
+
+    suspend fun storageStats(owner: String): Pair<Int, Int> = withContext(Dispatchers.Default) {
+        db.chats().count(owner) to db.messages().countForOwner(owner)
+    }
+
     suspend fun updateProfile(id: String, name: String, username: String, bio: String): String? = withContext(Dispatchers.Default) {
         val acc = db.accounts().get(id) ?: return@withContext "save_failed"
         val user = username.trim().removePrefix("@")
@@ -185,9 +238,34 @@ class ChatRepo(private val db: FluxDatabase) {
         return chat
     }
 
+    /** Group or channel: one copy per member, linked by a shared key stored in peerId (as iOS shares groupID). */
+    suspend fun createGroup(owner: AccountEntity, kind: String, title: String, about: String, memberIds: List<String>): ChatEntity {
+        val key = UUID.randomUUID().toString()
+        val all = (listOf(owner.id) + memberIds).distinct()
+        val now = System.currentTimeMillis()
+        var mine: ChatEntity? = null
+        for (memberId in all) {
+            val chat = ChatEntity(UUID.randomUUID().toString(), memberId, kind, title.trim(), about = about.trim(), peerId = key,
+                lastActivity = now, members = all.joinToString(","))
+            db.chats().upsert(chat)
+            if (memberId == owner.id) mine = chat
+        }
+        return mine!!
+    }
+
     suspend fun send(chatId: String, sender: AccountEntity, text: String, replyText: String?, replySender: String?) {
         val chat = db.chats().get(chatId) ?: return
         val now = System.currentTimeMillis()
+        if ((chat.kind == "group" || chat.kind == "channel") && chat.peerId != null) {
+            for (copy in db.chats().groupCopies(chat.peerId)) {
+                val mine = copy.ownerId == sender.id
+                db.messages().insert(MessageEntity(UUID.randomUUID().toString(), copy.id, sender.id, sender.name, text,
+                    status = if (mine) "delivered" else "incoming", createdAt = now, replyText = replyText, replySender = replySender))
+                db.chats().upsert(copy.copy(lastMessageText = text, lastActivity = now,
+                    unread = if (mine || copy.isMuted) copy.unread else copy.unread + 1, draft = if (mine) "" else copy.draft))
+            }
+            return
+        }
         var delivered = chat.kind != "direct"
         if (chat.kind == "direct" && chat.peerId != null && chat.peerId != sender.id) {
             val peer = db.accounts().get(chat.peerId)

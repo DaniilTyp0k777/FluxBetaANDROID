@@ -60,6 +60,7 @@ import com.flux.app.ui.LocalSettings
 import com.flux.app.ui.chatListStamp
 import com.flux.app.ui.components.Avatar
 import com.flux.app.ui.components.glass
+import com.flux.app.ui.components.solid
 import com.flux.app.ui.components.pressable
 import com.flux.app.ui.theme.LocalPalette
 import com.flux.app.ui.theme.hex
@@ -87,6 +88,11 @@ fun ChatAvatar(chat: ChatEntity, size: androidx.compose.ui.unit.Dp) {
         Box(Modifier.size(size).clip(CircleShape).background(Brush.linearGradient(listOf(p.accent, p.accent2))),
             contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Bookmark, null, tint = Color.White, modifier = Modifier.size(size * 0.45f))
+        }
+    } else if (chat.kind == "group" || chat.kind == "channel") {
+        Box(Modifier.size(size).clip(CircleShape).background(Brush.linearGradient(listOf(hex(0x34D399), hex(0x059669)))),
+            contentAlignment = Alignment.Center) {
+            Text(chat.title.take(1).uppercase(), style = rob(size.value * 0.4f, FontWeight.Medium), color = Color.White)
         }
     } else Avatar(chat.title, size)
 }
@@ -124,13 +130,12 @@ fun ChatListScreen(meId: String, onOpenChat: (String) -> Unit, onAvatar: () -> U
                     Avatar(me?.name ?: "", 36.dp)
                 }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    Text(tr("tab_chats"), style = rob(17f, FontWeight.Bold), color = p.text,
-                        modifier = Modifier.glass(CircleShape).padding(horizontal = 20.dp, vertical = 9.dp))
+                    Text(tr("tab_chats"), style = rob(20f, FontWeight.Bold), color = p.text)
                 }
                 Spacer(Modifier.size(44.dp))
             }
             Row(
-                Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(42.dp).glass(CircleShape).padding(horizontal = 14.dp),
+                Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(42.dp).solid(CircleShape, p.card).padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Rounded.Search, null, tint = p.muted, modifier = Modifier.size(18.dp))
@@ -143,7 +148,7 @@ fun ChatListScreen(meId: String, onOpenChat: (String) -> Unit, onAvatar: () -> U
                 if (query.isNotEmpty()) Icon(Icons.Rounded.Close, tr("cancel"), tint = p.muted,
                     modifier = Modifier.size(20.dp).pressable { query = "" })
             }
-            if (q.isEmpty()) {
+            if (q.isEmpty() && LocalSettings.current.showFolders) {
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(ChatFolder.entries) { f ->
                         val active = f == folder
@@ -151,7 +156,7 @@ fun ChatListScreen(meId: String, onOpenChat: (String) -> Unit, onAvatar: () -> U
                         Row(
                             Modifier.height(34.dp).pressable {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); folder = f
-                            }.glass(CircleShape, tint = if (active) p.accent else null).padding(horizontal = 14.dp),
+                            }.solid(CircleShape, if (active) p.accent else p.card, stroke = !active).padding(horizontal = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(tr(f.key), style = rob(13f, FontWeight.Medium), color = if (active) Color.White else p.text)

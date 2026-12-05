@@ -80,8 +80,8 @@ object L10n {
         "mic_denied" to arrayOf("Microphone access is off. Allow it in Settings.", "Нет доступа к микрофону. Разрешите его в Настройках.", "Немає доступу до мікрофона. Дозвольте його в Налаштуваннях."),
         "conversation_start" to arrayOf("This is the beginning of your conversation with %s", "Это начало вашей переписки с %s", "Це початок вашого листування з %s"),
         "last_seen_recently" to arrayOf("last seen recently", "был(а) недавно", "був(ла) нещодавно"),
-        "members_count" to arrayOf("%ld members", "участников: %ld", "учасників: %ld"),
-        "subscribers_count" to arrayOf("%ld subscribers", "подписчиков: %ld", "підписників: %ld"),
+        "members_count" to arrayOf("%d members", "участников: %d", "учасників: %d"),
+        "subscribers_count" to arrayOf("%d subscribers", "подписчиков: %d", "підписників: %d"),
         "search" to arrayOf("Search", "Поиск", "Пошук"),
         "call" to arrayOf("Call", "Позвонить", "Подзвонити"),
         "calls_unavailable" to arrayOf("Calls need a network. Flux works fully offline.", "Звонкам нужна сеть. Flux работает полностью офлайн.", "Дзвінкам потрібна мережа. Flux працює повністю офлайн."),
@@ -186,7 +186,7 @@ object L10n {
         "password_storage_sub" to arrayOf("PBKDF2-SHA256, stored in Keychain", "PBKDF2-SHA256, хранятся в Keychain", "PBKDF2-SHA256, зберігаються в Keychain"),
         "stars_balance" to arrayOf("Your balance", "Ваш баланс", "Ваш баланс"),
         "stars_top_up" to arrayOf("Top up", "Пополнить", "Поповнити"),
-        "stars_added" to arrayOf("+%ld stars", "+%ld звёзд", "+%ld зірок"),
+        "stars_added" to arrayOf("+%d stars", "+%d звёзд", "+%d зірок"),
         "stars_local_note" to arrayOf("No payments: stars are credited locally on this device.", "Без оплаты: звёзды начисляются локально на этом устройстве.", "Без оплати: зірки нараховуються локально на цьому пристрої."),
         "days" to arrayOf("days", "дней", "днів"),
         "activate" to arrayOf("Activate", "Подключить", "Підключити"),
@@ -204,7 +204,7 @@ object L10n {
         "limited" to arrayOf("LIMITED", "ЛИМИТ", "ЛІМІТ"),
         "recipient" to arrayOf("Recipient", "Получатель", "Отримувач"),
         "gift_note" to arrayOf("Message (optional)", "Сообщение (необязательно)", "Повідомлення (необовʼязково)"),
-        "send_for_stars" to arrayOf("Send for %ld stars", "Отправить за %ld звёзд", "Надіслати за %ld зірок"),
+        "send_for_stars" to arrayOf("Send for %d stars", "Отправить за %d звёзд", "Надіслати за %d зірок"),
         "choose_recipient" to arrayOf("Choose a recipient", "Выберите получателя", "Оберіть отримувача"),
         "gift_sent" to arrayOf("Gift sent", "Подарок отправлен", "Подарунок надіслано"),
         "no_gifts" to arrayOf("No gifts yet", "Подарков пока нет", "Подарунків поки немає"),
@@ -274,8 +274,35 @@ object L10n {
         "devices_count" to arrayOf("%d", "%d", "%d"),
     )
 
+    /** Android-only strings (Telegram-style subtitles etc.), same en / ru / uk order. */
+    private val extra: Map<String, Array<String>> = hashMapOf(
+        "sub_my_profile" to arrayOf("Gifts, photo, bio", "Подарки, фото, о себе", "Подарунки, фото, про себе"),
+        "sub_edit" to arrayOf("Name, username, bio", "Имя, имя пользователя, «О себе»", "Ім'я, ім'я користувача, «Про себе»"),
+        "sub_notifications" to arrayOf("Sounds, previews, vibration", "Звуки, предпросмотр, вибрация", "Звуки, попередній перегляд, вібрація"),
+        "sub_privacy" to arrayOf("Last seen, photo, forwards, gifts", "Время захода, фото, пересылка, подарки", "Час заходу, фото, пересилання, подарунки"),
+        "sub_appearance" to arrayOf("Theme, accent, wallpaper, text size", "Тема, акцент, обои, размер текста", "Тема, акцент, шпалери, розмір тексту"),
+        "sub_folders" to arrayOf("Sort chats into folders", "Сортировка чатов по папкам", "Сортування чатів за папками"),
+        "sub_power" to arrayOf("Save energy on low battery", "Экономия энергии при низком заряде", "Економія енергії при низькому заряді"),
+        "sub_storage" to arrayOf("Cache and local data", "Кэш и локальные данные", "Кеш і локальні дані"),
+        "sub_devices" to arrayOf("Manage active sessions", "Управление активными сеансами", "Керування активними сеансами"),
+        "sub_advanced" to arrayOf("Reset, data and passwords", "Сброс, данные и пароли", "Скидання, дані та паролі"),
+        "help" to arrayOf("Help", "Помощь", "Допомога"),
+        "tab_contacts" to arrayOf("Contacts", "Контакты", "Контакти"),
+        "tab_profile" to arrayOf("Profile", "Профиль", "Профіль"),
+        "send_gift_row" to arrayOf("Send a gift", "Отправить подарок", "Надіслати подарунок"),
+        "gifts_soon" to arrayOf("Gifts arrive in the next build", "Подарки появятся в следующей сборке", "Подарунки з'являться в наступній збірці"),
+        "group_title_label" to arrayOf("Name", "Название", "Назва"),
+        "description_label" to arrayOf("Description", "Описание", "Опис"),
+        "members_label" to arrayOf("Members", "Участники", "Учасники"),
+        "create" to arrayOf("Create", "Создать", "Створити"),
+        "no_accounts_hint" to arrayOf("Only accounts registered on this phone can be added.", "Добавить можно только аккаунты, зарегистрированные на этом телефоне.", "Додати можна лише акаунти, зареєстровані на цьому телефоні."),
+        "contact_not_found" to arrayOf("No account with this username on this phone", "На этом телефоне нет аккаунта с таким именем", "На цьому телефоні немає акаунта з таким іменем"),
+        "plus_activate" to arrayOf("Activate for %d stars", "Подключить за %d звёзд", "Підключити за %d зірок"),
+        "settings_title" to arrayOf("Settings", "Настройки", "Налаштування"),
+    )
+
     fun t(key: String, lang: String): String {
-        val row = table[key] ?: return key
+        val row = table[key] ?: extra[key] ?: return key
         return when (lang) { "en" -> row[0]; "uk" -> row[2]; else -> row[1] }
     }
 }

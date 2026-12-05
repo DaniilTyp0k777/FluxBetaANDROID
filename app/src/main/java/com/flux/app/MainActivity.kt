@@ -108,7 +108,7 @@ private fun MainNav(meId: String) {
         composable("home") {
             HomeScreen(meId, unread,
                 onOpenChat = { nav.navigate("chat/$it") },
-                onNewChat = { nav.navigate("people") },
+                onNewChat = { nav.navigate(it) },
                 onOpen = { nav.navigate(it) })
         }
         composable("chat/{id}") { entry ->
@@ -118,6 +118,26 @@ private fun MainNav(meId: String) {
             com.flux.app.ui.home.PeopleScreen(meId, onBack = { nav.popBackStack() }, onOpenChat = { id ->
                 nav.navigate("chat/$id") { popUpTo("home") }
             })
+        }
+        composable("newcontact") {
+            com.flux.app.ui.home.NewContactScreen(meId, onBack = { nav.popBackStack() }, onOpenChat = { id ->
+                nav.navigate("chat/$id") { popUpTo("home") } })
+        }
+        composable("newgroup") {
+            com.flux.app.ui.home.CreateGroupScreen(meId, "group", onBack = { nav.popBackStack() }, onOpenChat = { id ->
+                nav.navigate("chat/$id") { popUpTo("home") } })
+        }
+        composable("newchannel") {
+            com.flux.app.ui.home.CreateGroupScreen(meId, "channel", onBack = { nav.popBackStack() }, onOpenChat = { id ->
+                nav.navigate("chat/$id") { popUpTo("home") } })
+        }
+        composable("section/{name}") { entry ->
+            com.flux.app.ui.settings.SectionScreen(entry.arguments?.getString("name") ?: "", meId, onBack = { nav.popBackStack() })
+        }
+        composable("stars") { com.flux.app.ui.settings.StarsScreen(meId, onBack = { nav.popBackStack() }) }
+        composable("plus") { com.flux.app.ui.settings.PlusScreen(meId, onBack = { nav.popBackStack() }) }
+        composable("myprofile") {
+            com.flux.app.ui.settings.MyProfileScreen(meId, onBack = { nav.popBackStack() }, onEdit = { nav.navigate("profile") })
         }
         composable("appearance") { AppearanceScreen(onBack = { nav.popBackStack() }) }
         composable("language") { LanguageScreen(onBack = { nav.popBackStack() }) }

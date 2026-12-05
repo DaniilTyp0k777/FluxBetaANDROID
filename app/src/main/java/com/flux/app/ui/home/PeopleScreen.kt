@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.flux.app.FluxApplication
 import com.flux.app.ui.components.Avatar
 import com.flux.app.ui.components.glass
+import com.flux.app.ui.components.solid
 import com.flux.app.ui.components.pressable
 import com.flux.app.ui.settings.SubHeader
 import com.flux.app.ui.theme.LocalPalette
@@ -42,7 +43,7 @@ import kotlinx.coroutines.launch
 
 /** New message: every account registered on this device (all local, like iOS). */
 @Composable
-fun PeopleScreen(meId: String, onBack: () -> Unit, onOpenChat: (String) -> Unit) {
+fun PeopleScreen(meId: String, onBack: (() -> Unit)?, onOpenChat: (String) -> Unit) {
     val c = FluxApplication.container
     val p = LocalPalette.current
     val accounts by remember { c.session.allAccounts() }.collectAsState(initial = emptyList())
@@ -52,8 +53,8 @@ fun PeopleScreen(meId: String, onBack: () -> Unit, onOpenChat: (String) -> Unit)
     val q = query.trim().lowercase().removePrefix("@")
     val list = accounts.filter { it.id != meId && (q.isEmpty() || it.name.lowercase().contains(q) || it.username.lowercase().contains(q)) }
     Column(Modifier.fillMaxSize().background(p.bg)) {
-        SubHeader(tr("new_message"), onBack)
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().height(42.dp).glass(CircleShape).padding(horizontal = 14.dp),
+        SubHeader(tr(if (onBack == null) "tab_contacts" else "new_message"), onBack)
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().height(42.dp).solid(CircleShape, p.card).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Search, null, tint = p.muted, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
@@ -66,7 +67,7 @@ fun PeopleScreen(meId: String, onBack: () -> Unit, onOpenChat: (String) -> Unit)
         if (list.isEmpty()) {
             Text(tr("contact_hint"), style = rob(14f), color = p.muted, modifier = Modifier.padding(24.dp))
         }
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 110.dp)) {
             items(list, key = { it.id }) { person ->
                 Row(Modifier.fillMaxWidth().pressable(scaleTo = 0.98f) {
                     val mine = me ?: return@pressable

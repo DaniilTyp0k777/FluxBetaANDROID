@@ -52,6 +52,13 @@ fun Modifier.glass(shape: Shape, tint: Color? = null, elevation: Dp = 0.dp): Mod
         .border(1.dp, Brush.verticalGradient(listOf(rimTop, rimBottom)), shape)
 }
 
+/** Solid surface (default for almost everything): token colour fill and a thin border. */
+fun Modifier.solid(shape: Shape, fill: Color? = null, stroke: Boolean = true): Modifier = composed {
+    val p = LocalPalette.current
+    val base = this.clip(shape).background(fill ?: p.surface)
+    if (stroke) base.border(0.5.dp, p.border.copy(alpha = if (p.isLight) 1f else 0.7f), shape) else base
+}
+
 /** Press feedback in the control's own shape only: a spring scale, no ripple rectangles. */
 fun Modifier.pressable(enabled: Boolean = true, scaleTo: Float = 0.94f, onClick: () -> Unit): Modifier = composed {
     val source = remember { MutableInteractionSource() }
